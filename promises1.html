@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Weather Finder</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: lightblue; text-align:center; padding:40px; }
+    input, button { padding:8px; margin:5px; }
+    #result { margin-top:20px; font-size:18px; font-weight:600; }
+    #debug { margin-top:10px; font-size:12px; color:#333; white-space:pre-wrap; text-align:left; display:inline-block; max-width:720px; }
+  </style>
+</head>
+<body>
+  <h1>Weather Finder</h1>
+  <input id="city" placeholder="Enter city name" value="Hyderabad" />
+  <button id="getWeather">Get Weather</button>
+
+  <div id="result"></div>
+  <div id="debug"></div>
+
+<script>
+  async function getWeather() {
+    const city = (document.getElementById('city').value || '').trim();
+    const resultEl = document.getElementById('result');
+    const debugEl = document.getElementById('debug');
+    resultEl.textContent = 'Loading...';
+    debugEl.textContent = '';
+
+    if (!city) {
+      resultEl.textContent = 'Please enter a city name.';
+      return;
+    }
+
+    const url = `https://open-weather13.p.rapidapi.com/city?city=${encodeURIComponent(city)}&lang=EN`;
+
+    try {
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'x-rapidapi-key': '26c476f2b3msh8b378043ad0e882p101536jsnfaa58eee937f', // for learning only
+          'x-rapidapi-host': 'open-weather13.p.rapidapi.com'
+        }
+      });
+
+      debugEl.textContent += `HTTP ${resp.status} ${resp.statusText}\n`;
+
+      const text = await resp.text();
+      let data;
+      try { data = JSON.parse(text); } catch(e) { data = null; }
+
+      if (!resp.ok) {
+        resultEl.textContent = `Error fetching weather: ${resp.status} ${resp.statusText}`;
+        debugEl.textContent += 'Response body:\n' + text;
+        console.error('Request failed', resp.status, text);
+        return;
+      }
+
+      if (!data) {
+        resultEl.textContent = 'Invalid JSON response from API.';
+        debugEl.textContent += 'Raw response:\n' + text;
+        return;
+      }
+
+      console.log('Success:', data);
+      const name = data.name || data.city || 'Unknown';
+      const temp = (data.main && data.main.temp) !== undefined ? data.main.temp : (data.temperature || 'N/A');
+      const weatherDesc = (data.weather && data.weather[0] && data.weather[0].description) || data.description || 'N/A';
+
+      resultEl.innerHTML = `
+        🌍 City: ${name} <br>
+        🌡️ Temp: ${temp} °C <br>
+        ⛅ Weather: ${weatherDesc}
+      `;
+
+      debugEl.textContent += '\nFull JSON:\n' + JSON.stringify(data, null, 2);
+    } catch (err) {
+      console.error('Fetch error:', err);
+      resultEl.textContent = 'Error fetching weather data — see console & debug panel.';
+      debugEl.textContent += 'Fetch exception:\n' + (err && err.message ? err.message : String(err));
+    }
+  }
+
+  document.getElementById('getWeather').addEventListener('click', getWeather);
+</script>
+</body>
+</html>
